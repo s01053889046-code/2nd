@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>탐색 알고리즘 학습 도구</title>
+<style>
+  :root{
+    --bg:#171426;
+    --panel:#211c37;
+    --panel-2:#2a2444;
+    --line:#443c66;
+    --text:#EDE9F7;
+    --text-dim:#a79fc7;
+    --gold:#e8b14c;
+    --teal:#4fd8b3;
+    --coral:#ff6e63;
+    --blue:#6fa8e0;
+    --mono:ui-monospace, 'SFMono-Regular','JetBrains Mono','Consolas',monospace;
+    --sans:'Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text); font-family:var(--sans);
+    line-height:1.6; padding-bottom:60px;
+  }
+  header{
+    padding:28px 20px 18px; text-align:center; border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, #1c1830, var(--bg));
+  }
+  header h1{ margin:0 0 6px; font-size:1.6rem; letter-spacing:-0.02em; }
+  header p{ margin:0; color:var(--text-dim); font-size:0.95rem; }
+
+  nav{
+    display:flex; gap:8px; overflow-x:auto; padding:14px 16px; position:sticky; top:0;
+    background:rgba(23,20,38,0.95); backdrop-filter:blur(6px); z-index:50; border-bottom:1px solid var(--line);
+  }
+  nav button{
+    flex:0 0 auto; background:var(--panel); color:var(--text-dim); border:1px solid var(--line);
+    padding:9px 14px; border-radius:999px; font-family:var(--sans); font-size:0.85rem; cursor:pointer;
+    display:flex; align-items:center; gap:6px; white-space:nowrap;
+  }
+  nav button .num{
+    font-family:var(--mono); font-size:0.75rem; background:var(--panel-2); color:var(--text-dim);
+    width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  }
+  nav button.active{ background:var(--gold); color:#241b0a; border-color:var(--gold); font-weight:700;}
+  nav button.active .num{ background:#241b0a; color:var(--gold); }
+
+  main{ max-width:920px; margin:0 auto; padding:24px 18px; }
+  section{ display:none; animation:fade .25s ease; }
+  section.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  h2{ font-size:1.25rem; margin:0 0 6px; }
+  .lead{ color:var(--text-dim); margin:0 0 22px; font-size:0.95rem; }
+
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:18px; }
+
+  /* Classification tree - tab1 */
+  .tree-diagram{ display:flex; flex-direction:column; align-items:center; gap:0; margin-bottom:10px; }
+  .box{
+    border:1px solid var(--line); background:var(--panel-2); border-radius:12px; padding:10px 16px;
+    cursor:pointer; text-align:center; font-size:0.9rem; transition:.15s; user-select:none;
+  }
+  .box:hover{ border-color:var(--gold); }
+  .box.picked{ border-color:var(--gold); background:#332912; color:var(--gold); }
+  .connector{ width:2px; height:20px; background:var(--line); }
+  .branch-row{ display:flex; gap:40px; margin-top:0; }
+  .branch-col{ display:flex; flex-direction:column; align-items:center; }
+  .leaf-row{ display:flex; gap:14px; margin-top:10px; flex-wrap:wrap; justify-content:center; }
+  .leaf{
+    border:1px dashed var(--line); border-radius:10px; padding:7px 12px; font-size:0.8rem; color:var(--text-dim);
+    background:var(--panel);
+  }
+  .leaf.blind{ border-color:#3a6f5c; color:#8fe3c8; }
+  .leaf.info{ border-color:#8a4a45; color:#ffb0a8; }
+
+  .info-panel{
+    margin-top:16px; background:var(--panel-2); border-left:3px solid var(--gold);
+    border-radius:8px; padding:14px 16px; font-size:0.9rem; min-height:30px;
+  }
+  .info-panel b{ color:var(--gold); }
+
+  /* pros cons tab2 */
+  .pc-buttons{ display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;}
+  .pc-btn{
+    border:1px solid var(--line); background:var(--panel-2); color:var(--text);
+    padding:10px 16px; border-radius:10px; cursor:pointer; font-family:var(--sans); font-size:0.9rem;
+  }
+  .pc-btn.on.adv{ background:#123328; border-color:var(--teal); color:var(--teal); }
+  .pc-btn.on.dis{ background:#33201f; border-color:var(--coral); color:var(--coral); }
+  .pc-list{ display:none; padding-left:20px; margin:6px 0 18px; font-size:0.9rem; }
+  .pc-list.show{ display:block; }
+  .pc-list li{ margin-bottom:6px; }
+
+  /* tree explain tab3 */
+  .legend{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:14px; font-size:0.82rem; color:var(--text-dim);}
+  .legend span{ display:inline-flex; align-items:center; gap:6px;}
+  .dot{ width:11px; height:11px; border-radius:50%; display:inline-block;}
+
+  .term-grid{ display:grid; grid-template-columns:1fr; gap:10px; margin-bottom:16px; }
+  @media(min-width:640px){ .term-grid{ grid-template-columns:1fr 1fr; } }
+  .term-item{
+    background:var(--panel-2); border:1px solid var(--line); border-radius:10px;
+    padding:12px 14px; font-size:0.86rem;
+  }
+  .term-item .term-name{ color:var(--gold); font-weight:700; margin-bottom:4px; display:block; }
+  .term-item .term-name .en{ color:var(--text-dim); font-weight:400; font-size:0.8rem; }
+  .term-item p{ margin:0; color:var(--text-dim); }
+
+  /* graph area, tabs 4/5 */
+  .mode-toggle{ display:flex; gap:8px; margin-bottom:14px; }
+  .mode-btn{
+    flex:1; border:1px solid var(--line); background:var(--panel-2); color:var(--text-dim);
+    padding:10px; border-radius:10px; cursor:pointer; font-family:var(--mono); font-size:0.85rem; text-align:center;
+  }
+  .mode-btn.active{ border-color:var(--gold); color:var(--gold); background:#332912; font-weight:700; }
+
+  .graph-tabs{ display:flex; gap:8px; margin-bottom:14px; }
+  .gtab{ border:1px solid var(--line); background:var(--panel-2); color:var(--text-dim); padding:8px 12px; border-radius:8px; cursor:pointer; font-size:0.85rem; }
+  .gtab.active{ border-color:var(--blue); color:var(--blue); background:#122a3d; }
+
+  .graph-wrap{ position:relative; }
+  svg.g-svg{ width:100%; height:auto; display:block; background:var(--panel-2); border-radius:12px; border:1px solid var(--line); }
+  svg.g-svg .edge{ stroke:var(--line); stroke-width:2; }
+  svg.g-svg .node-circle{ fill:var(--panel); stroke:var(--text-dim); stroke-width:2; cursor:pointer; transition:.15s; }
+  svg.g-svg .node-circle:hover{ stroke:var(--gold); }
+  svg.g-svg .node-circle.visited{ fill:var(--teal); stroke:#1e6a53; }
+  svg.g-svg .node-circle.goal-ring{ stroke:var(--coral); stroke-width:3; }
+  svg.g-svg .node-circle.start-ring{ stroke:var(--gold); stroke-width:3; }
+  svg.g-svg .node-label{ font-family:var(--mono); font-size:15px; fill:var(--text); text-anchor:middle; pointer-events:none; font-weight:700; }
+  svg.g-svg .node-label.visited-label{ fill:#0c2b22; }
+  svg.g-svg .badge{ font-family:var(--mono); font-size:11px; fill:var(--gold); text-anchor:middle; pointer-events:none; }
+  svg.g-svg .shake{ animation:shakeAnim .35s; }
+  @keyframes shakeAnim{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-4px);} 75%{transform:translateX(4px);} }
+
+  .frontier-panel{
+    margin-top:14px; background:#14111f; border:1px solid var(--line); border-radius:12px; padding:14px;
+    font-family:var(--mono); font-size:0.82rem;
+  }
+  .frontier-title{ color:var(--text-dim); margin-bottom:8px; font-size:0.78rem; letter-spacing:0.03em;}
+  .stack-col{ display:flex; flex-direction:column-reverse; gap:6px; align-items:flex-start; min-height:34px; }
+  .queue-row{ display:flex; gap:6px; align-items:center; min-height:34px; flex-wrap:wrap; }
+  .chip{ background:var(--panel-2); border:1px solid var(--line); border-radius:6px; padding:5px 10px; }
+  .chip.top{ border-color:var(--gold); color:var(--gold); }
+  .chip.front{ border-color:var(--blue); color:var(--blue); }
+
+  .explored-panel{ margin-top:10px; background:#0f1a17; border:1px solid #1e6a53; border-radius:12px; padding:14px; font-family:var(--mono); font-size:0.82rem; }
+  .explored-row{ display:flex; gap:6px; flex-wrap:wrap; min-height:26px; }
+  .explored-row .chip{ border-color:#1e6a53; color:var(--teal); }
+
+  .feedback{ margin-top:10px; padding:10px 14px; border-radius:10px; font-size:0.88rem; display:none; }
+  .feedback.wrong{ display:block; background:#33201f; color:#ffb0a8; border:1px solid var(--coral); }
+  .feedback.right{ display:block; background:#123328; color:var(--teal); border:1px solid var(--teal); }
+  .feedback.goal{ display:block; background:#2a2410; color:var(--gold); border:1px solid var(--gold); }
+
+  .row-btns{ display:flex; gap:8px; margin-top:12px; }
+  .small-btn{ border:1px solid var(--line); background:var(--panel-2); color:var(--text-dim); padding:8px 12px; border-radius:8px; cursor:pointer; font-size:0.82rem; }
+  .small-btn:hover{ color:var(--text); }
+
+  table{ width:100%; border-collapse:collapse; font-size:0.88rem; }
+  th,td{ border:1px solid var(--line); padding:10px 12px; text-align:left; vertical-align:top; }
+  th{ background:var(--panel-2); color:var(--gold); font-family:var(--mono); font-size:0.8rem; }
+  td.dfs-col{ color:var(--teal); }
+  td.bfs-col{ color:var(--blue); }
+
+  /* definition box */
+  .def-box{
+    background:var(--panel-2); border:1px solid var(--gold); border-radius:12px;
+    padding:16px 18px; margin-bottom:18px;
+  }
+  .def-box .def-label{
+    display:inline-block; font-family:var(--mono); font-size:0.72rem; color:#241b0a; background:var(--gold);
+    padding:3px 8px; border-radius:6px; margin-bottom:8px; font-weight:700; letter-spacing:0.03em;
+  }
+  .def-box p{ margin:0; font-size:0.95rem; }
+  .def-box p b{ color:var(--gold); }
+
+  /* Stack/Queue physical demos */
+  .demo-controls{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .letter-btn{
+    border:1px solid var(--line); background:var(--panel-2); color:var(--gold);
+    font-family:var(--mono); font-weight:700; padding:8px 14px; border-radius:8px; cursor:pointer; font-size:0.9rem;
+  }
+  .letter-btn:hover{ border-color:var(--gold); }
+  .pop-btn{
+    border:1px solid var(--coral); background:#2a1815; color:var(--coral);
+    font-family:var(--sans); font-weight:700; padding:8px 14px; border-radius:8px; cursor:pointer; font-size:0.85rem;
+  }
+  .demo-msg{ margin-top:12px; font-size:0.85rem; color:var(--text-dim); min-height:20px; }
+
+  /* plate stack visual */
+  .plate-demo{ display:flex; flex-direction:column; align-items:center; }
+  .plate-bin{
+    width:180px; min-height:220px; border:3px solid #5b5280; border-top:none; border-radius:0 0 20px 20px;
+    background:linear-gradient(180deg, transparent, #14111f 40%);
+    display:flex; flex-direction:column; align-items:center; padding:10px 8px;
+    justify-content:flex-end; position:relative;
+  }
+  .plate-stack{
+    display:flex; flex-direction:column-reverse; align-items:center; gap:8px; width:100%;
+  }
+  .plate{
+    width:140px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-weight:700; color:#1a1530; font-size:0.9rem;
+    box-shadow:0 3px 0 rgba(0,0,0,0.25); animation:dropIn .25s ease;
+    flex-shrink:0;
+  }
+  @keyframes dropIn{ from{ transform:translateY(-30px); opacity:0; } to{ transform:translateY(0); opacity:1; } }
+  .plate.pA{ background:var(--gold); }
+  .plate.pB{ background:var(--teal); }
+  .plate.pC{ background:var(--blue); }
+  .plate.pD{ background:var(--coral); }
+  .demo-caption{ margin-top:10px; font-size:0.78rem; color:var(--text-dim); text-align:center; }
+
+  /* queue line visual */
+  .queue-demo{ display:flex; align-items:center; gap:14px; }
+  .queue-exit, .queue-enter{
+    font-size:0.72rem; color:var(--text-dim); text-align:center; line-height:1.3; flex-shrink:0; width:64px;
+  }
+  .queue-line{
+    flex:1; display:flex; gap:10px; align-items:flex-end; min-height:78px; padding:10px;
+    background:#14111f; border:1px solid var(--line); border-radius:12px; overflow-x:auto;
+  }
+  .person{
+    display:flex; flex-direction:column; align-items:center; flex-shrink:0; animation:popIn .25s ease;
+  }
+  @keyframes popIn{ from{ transform:scale(0.5); opacity:0; } to{ transform:scale(1); opacity:1; } }
+  .person .icon{ font-size:1.6rem; }
+  .person .tag{
+    font-family:var(--mono); font-weight:700; font-size:0.75rem; margin-top:2px;
+    width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    color:#1a1530;
+  }
+  .person.pA .tag{ background:var(--gold); }
+  .person.pB .tag{ background:var(--teal); }
+  .person.pC .tag{ background:var(--blue); }
+  .person.pD .tag{ background:var(--coral); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔍 탐색 알고리즘 학습 도구</h1>
+  <p>맹목적 탐색과 정보이용 탐색, 그리고 DFS·BFS를 직접 클릭하며 배워봅시다</p>
+</header>
+
+<nav id="tabNav"></nav>
+
+<main>
+
+<!-- TAB 1 : 분류 -->
+<section id="tab-1">
+  <h2>탐색이란 무엇일까?</h2>
+  <p class="lead">아래 상자를 눌러 각 개념의 뜻을 확인해보세요.</p>
+  <div class="card">
+    <div class="tree-diagram">
+      <div class="box" data-key="search" onclick="showInfo('search')">탐색 (Search)</div>
+      <div class="connector"></div>
+      <div class="box" data-key="criterion" onclick="showInfo('criterion')" style="max-width:320px;">탐색에 대한 정보나 관련 경험을 활용하는가?</div>
+      <div class="connector"></div>
+      <div class="branch-row">
+        <div class="branch-col">
+          <div class="box" data-key="blind" onclick="showInfo('blind')">맹목적 탐색</div>
+          <div class="leaf-row">
+            <div class="leaf blind">깊이 우선 탐색 (DFS)</div>
+            <div class="leaf blind">너비 우선 탐색 (BFS)</div>
+          </div>
+        </div>
+        <div class="branch-col">
+          <div class="box" data-key="info" onclick="showInfo('info')">정보이용 탐색</div>
+          <div class="leaf-row">
+            <div class="leaf info">최상 우선 탐색</div>
+            <div class="leaf info">A* 알고리즘</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="info-panel" id="infoPanel">👆 위의 상자를 클릭하면 설명이 여기에 나타나요.</div>
+  </div>
+</section>
+
+<!-- TAB 2 : 맹목적 탐색 장단점 -->
+<section id="tab-2">
+  <h2>맹목적 탐색의 장점과 단점</h2>
+  <p class="lead"><b>맹목적 탐색</b>은 인공지능의 정해진 규칙에 따라 상태 공간 전체를 탐색하는 기법이에요. 버튼을 눌러 장점과 단점을 알아볼까요?</p>
+  <div class="card">
+    <div class="pc-buttons">
+      <button class="pc-btn" id="advBtn" onclick="togglePC('adv')">✅ 장점은 무엇일까?</button>
+      <button class="pc-btn" id="disBtn" onclick="togglePC('dis')">⚠️ 단점은 무엇일까?</button>
+    </div>
+    <ul class="pc-list" id="advList">
+      <li>탐색 경로만 저장하기 때문에 <b>공간(메모리)의 소모가 적다.</b></li>
+      <li>규칙이 단순해서 <b>쉽게 구현할 수 있다.</b></li>
+    </ul>
+    <ul class="pc-list" id="disList">
+      <li>순환(사이클)이 있는 그래프에서는 <b>같은 노드를 반복해서 방문</b>할 수 있다.</li>
+      <li>목표 상태가 리프 노드(맨 끝 노드)에 있는 경우, <b>모든 경로를 다 탐색해야</b> 목표를 찾을 수 있다.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- TAB 3 : 트리 용어 -->
+<section id="tab-3">
+  <h2>트리 구조 알아보기</h2>
+  <p class="lead">DFS·BFS를 배우기 전에 트리의 기본 용어를 익혀봅시다. 노드를 클릭하면 정보가 나와요.</p>
+
+  <div class="card">
+    <div class="term-grid">
+      <div class="term-item">
+        <span class="term-name">노드 (Node)</span>
+        <p>트리를 이루는 하나하나의 <b>상태(state)</b>를 나타내는 단위예요. 그림에서 원으로 표시돼요. 문제 탐색에서는 하나의 "상황"이라고 생각하면 쉬워요.</p>
+      </div>
+      <div class="term-item">
+        <span class="term-name">간선 (Edge)</span>
+        <p>노드와 노드를 잇는 선이에요. 한 상태에서 다른 상태로 <b>이동할 수 있음</b>을 나타내며, 부모 노드와 자식 노드를 연결해요.</p>
+      </div>
+      <div class="term-item">
+        <span class="term-name">루트 (Root)</span>
+        <p>트리가 시작되는 <b>맨 위 노드</b>예요. 부모가 없는 유일한 노드이고, 탐색은 보통 루트에서 시작해요.</p>
+      </div>
+      <div class="term-item">
+        <span class="term-name">깊이 (Depth)</span>
+        <p>루트에서 어떤 노드까지 <b>간선을 몇 개 거쳐야 도착하는지</b>를 나타내는 값이에요. 루트의 깊이는 항상 <b>0</b>이고, 자식으로 한 단계 내려갈 때마다 1씩 늘어나요.</p>
+      </div>
+      <div class="term-item">
+        <span class="term-name">부모 노드 (Parent Node)</span>
+        <p>어떤 노드의 <b>바로 위</b>에 있으면서 그 노드로 이어지는 간선을 가진 노드예요. 하나의 노드는 부모 노드를 <b>최대 1개</b>만 가질 수 있어요 (루트는 부모가 없어요).</p>
+      </div>
+      <div class="term-item">
+        <span class="term-name">자식 노드 (Child Node)</span>
+        <p>어떤 노드의 <b>바로 아래</b>에 있으면서 그 노드에서 간선으로 연결된 노드예요. 하나의 노드는 자식 노드를 <b>0개 이상 여러 개</b> 가질 수 있어요.</p>
+      </div>
+    </div>
+
+    <div class="graph-wrap">
+      <svg class="g-svg" id="treeSvg" viewBox="0 0 750 300"></svg>
+    </div>
+    <div class="info-panel" id="treeInfo">👆 노드를 클릭해보세요 — 깊이(depth), 부모 노드, 자식 노드를 한번에 확인할 수 있어요. 깊이는 항상 <b>루트 = 0</b>에서 시작합니다.</div>
+  </div>
+</section>
+
+<!-- TAB 4 : DFS -->
+<section id="tab-4">
+  <h2>깊이 우선 탐색 (DFS) 실습</h2>
+
+  <div class="def-box">
+    <span class="def-label">정의</span>
+    <p><b>깊이 우선 탐색(Depth-First Search, DFS)</b>이란, 루트 노드(혹은 시작 노드)에서 출발해 <b>한 방향의 자식 노드를 따라 갈 수 있는 만큼 끝까지 내려간 뒤</b>, 더 이상 갈 곳이 없으면 가장 최근에 갈라졌던 지점으로 되돌아가(백트래킹) 아직 가보지 않은 다른 가지를 탐색하는 방법이에요. 자료구조로는 <b>스택(Stack)</b>을 사용해요.</p>
+  </div>
+
+  <p class="lead">스택(Stack)을 이용해 <b>한 방향으로 갈 수 있는 만큼 깊이 들어간 뒤</b> 되돌아오는 방식이에요. 방문 순서대로 노드를 클릭해보세요.</p>
+
+  <div class="card">
+    <p style="margin:0 0 8px;">🔙 <b>백트래킹(Backtracking)이란?</b></p>
+    <p style="margin:0 0 8px; color:var(--text-dim);">더 이상 내려갈 노드가 없을 때(자식이 없거나 이미 모두 방문했을 때), 왔던 길을 <b>거슬러 올라가 아직 가보지 않은 다른 가지(branch)로 방향을 바꾸는 것</b>을 백트래킹이라고 해요.</p>
+    <p style="margin:0; color:var(--text-dim);">DFS는 스택의 특성상 막다른 곳에 도달하면 자연스럽게 스택에서 이전 노드로 되돌아가게 되는데, 이 과정에서 백트래킹이 계속 나타나요. 아래 그래프를 탐색하다 보면 <b style="color:var(--gold)">"🔙 백트래킹!"</b> 표시가 뜨는 순간이 바로 그 지점이에요. 직접 찾아보세요!</p>
+  </div>
+
+  <div class="card">
+    <p style="margin:0 0 8px;">📚 <b>왜 스택(Stack)을 사용할까?</b></p>
+    <p style="margin:0; color:var(--text-dim);">스택은 <b>LIFO(Last In, First Out, 나중에 넣은 것이 먼저 나옴)</b> 구조예요. 어떤 노드를 방문해서 자식들을 스택에 쌓아두면, 다음에 꺼낼 때는 <b>방금 넣은(=가장 최근에 발견한) 자식</b>이 먼저 나오게 돼요. 그래서 계속 더 "깊은 곳"으로 파고들 수 있는 것이고, 이게 바로 깊이 우선 탐색이 스택을 쓰는 이유예요.</p>
+  </div>
+
+  <div class="card">
+    <p style="margin:0 0 10px;">🍽️ <b>스택 체험하기: 접시 쌓기 놀이</b></p>
+    <p style="margin:0 0 12px; color:var(--text-dim);">식당에서 접시를 통에 쌓아두는 것과 똑같아요. 아래로 넣으면 위에 쌓이고, 꺼낼 땐 <b>맨 위(가장 최근에 넣은 것)</b>부터 나와요. A→B→C→D 순서로 넣고 꺼내보세요.</p>
+    <div class="demo-controls">
+      <button class="letter-btn" onclick="plateAdd('A')">A 담기</button>
+      <button class="letter-btn" onclick="plateAdd('B')">B 담기</button>
+      <button class="letter-btn" onclick="plateAdd('C')">C 담기</button>
+      <button class="letter-btn" onclick="plateAdd('D')">D 담기</button>
+      <button class="pop-btn" onclick="plateRemove()">⬆️ 꺼내기 (pop)</button>
+      <button class="small-btn" onclick="plateReset()">🔄 초기화</button>
+    </div>
+    <div class="plate-demo">
+      <div class="plate-bin">
+        <div class="plate-stack" id="plateStackEl"></div>
+      </div>
+      <div class="demo-caption">통 안에 쌓인 접시 (맨 위 = 다음에 꺼낼 접시)</div>
+    </div>
+    <div class="demo-msg" id="plateMsg">담을 접시를 눌러보세요!</div>
+  </div>
+
+  <div class="graph-tabs" id="dfsGraphTabs"></div>
+  <div class="card">
+    <div class="graph-wrap">
+      <svg class="g-svg" id="dfsSvg" viewBox="0 0 750 340"></svg>
+    </div>
+    <div class="frontier-panel">
+      <div class="frontier-title">📚 STACK (맨 위 = 다음에 꺼낼 노드)</div>
+      <div class="stack-col" id="dfsFrontier"></div>
+    </div>
+    <div class="explored-panel">
+      <div class="frontier-title" style="color:var(--teal)">✅ 방문한 순서</div>
+      <div class="explored-row" id="dfsExplored"></div>
+    </div>
+    <div class="feedback" id="dfsFeedback"></div>
+    <div class="row-btns">
+      <button class="small-btn" onclick="resetGraph('dfs')">🔄 다시 시작</button>
+      <button class="small-btn" onclick="hintGraph('dfs')">💡 힌트</button>
+    </div>
+  </div>
+</section>
+
+<!-- TAB 5 : BFS -->
+<section id="tab-5">
+  <h2>너비 우선 탐색 (BFS) 실습</h2>
+
+  <div class="def-box">
+    <span class="def-label">정의</span>
+    <p><b>너비 우선 탐색(Breadth-First Search, BFS)</b>이란, 루트 노드(혹은 시작 노드)에서 출발해 <b>같은 깊이(레벨)에 있는 노드들을 모두 방문한 뒤에 다음 깊이로 넘어가는 방법</b>이에요. 즉 가까운 노드부터 한 층씩 넓게 탐색해요. 자료구조로는 <b>큐(Queue)</b>를 사용해요.</p>
+  </div>
+
+  <p class="lead">큐(Queue)를 이용해 <b>가까운 노드부터 한 층씩</b> 넓게 탐색하는 방식이에요. 같은 그래프를 BFS로 탐색해보세요.</p>
+
+  <div class="card">
+    <p style="margin:0 0 8px;">📬 <b>왜 큐(Queue)를 사용할까?</b></p>
+    <p style="margin:0; color:var(--text-dim);">큐는 <b>FIFO(First In, First Out, 먼저 넣은 것이 먼저 나옴)</b> 구조예요. 어떤 노드를 방문해서 자식들을 큐의 뒤쪽에 넣어두면, 다음에 꺼낼 때는 <b>가장 먼저 들어온(=가장 먼저 발견한, 즉 더 얕은 단계의) 노드</b>부터 나오게 돼요. 그래서 같은 깊이(레벨)에 있는 노드들을 모두 방문한 뒤에야 다음 깊이로 넘어가게 되는 것이고, 이게 바로 너비 우선 탐색이 큐를 쓰는 이유예요. DFS의 스택과 정반대죠!</p>
+  </div>
+
+  <div class="card">
+    <p style="margin:0 0 10px;">🚶 <b>큐 체험하기: 줄서기 놀이</b></p>
+    <p style="margin:0 0 12px; color:var(--text-dim);">가게 앞에 줄을 서는 것과 똑같아요. 새로 온 사람은 줄 <b>맨 뒤</b>에 서고, 처리될 땐 줄 <b>맨 앞(가장 먼저 온 사람)</b>부터 나가요. A→B→C→D 순서로 줄을 세우고 빼보세요.</p>
+    <div class="demo-controls">
+      <button class="letter-btn" onclick="queueAdd('A')">A 줄서기</button>
+      <button class="letter-btn" onclick="queueAdd('B')">B 줄서기</button>
+      <button class="letter-btn" onclick="queueAdd('C')">C 줄서기</button>
+      <button class="letter-btn" onclick="queueAdd('D')">D 줄서기</button>
+      <button class="pop-btn" onclick="queueRemove()">➡️ 나가기 (dequeue)</button>
+      <button class="small-btn" onclick="queueReset()">🔄 초기화</button>
+    </div>
+    <div class="queue-demo">
+      <div class="queue-exit">나가는 곳<br>➡</div>
+      <div class="queue-line" id="queueLineEl"></div>
+      <div class="queue-enter">⬅<br>들어오는 곳</div>
+    </div>
+    <div class="demo-msg" id="queueMsg">줄 세울 사람을 눌러보세요!</div>
+  </div>
+
+  <div class="graph-tabs" id="bfsGraphTabs"></div>
+  <div class="card">
+    <div class="graph-wrap">
+      <svg class="g-svg" id="bfsSvg" viewBox="0 0 750 340"></svg>
+    </div>
+    <div class="frontier-panel">
+      <div class="frontier-title">📬 QUEUE (맨 앞 = 다음에 꺼낼 노드 / 맨 뒤 = 새로 들어온 노드)</div>
+      <div class="queue-row" id="bfsFrontier"></div>
+    </div>
+    <div class="explored-panel">
+      <div class="frontier-title" style="color:var(--teal)">✅ 방문한 순서</div>
+      <div class="explored-row" id="bfsExplored"></div>
+    </div>
+    <div class="feedback" id="bfsFeedback"></div>
+    <div class="row-btns">
+      <button class="small-btn" onclick="resetGraph('bfs')">🔄 다시 시작</button>
+      <button class="small-btn" onclick="hintGraph('bfs')">💡 힌트</button>
+    </div>
+  </div>
+</section>
+
+<!-- TAB 6 : 정리 -->
+<section id="tab-6">
+  <h2>DFS vs BFS 정리</h2>
+  <p class="lead">두 탐색 방법을 비교하며 정리해봅시다.</p>
+  <div class="card">
+    <table>
+      <tr><th></th><th>깊이 우선 탐색 (DFS)</th><th>너비 우선 탐색 (BFS)</th></tr>
+      <tr><td>정의</td><td class="dfs-col">한 방향으로 갈 수 있는 만큼 깊이 내려간 뒤 되돌아오며 탐색한다</td><td class="bfs-col">같은 깊이의 노드를 모두 방문한 뒤 다음 깊이로 넘어가며 탐색한다</td></tr>
+      <tr><td>사용하는 자료구조</td><td class="dfs-col">스택 (Stack, LIFO)</td><td class="bfs-col">큐 (Queue, FIFO)</td></tr>
+      <tr><td>탐색 방식</td><td class="dfs-col">한 경로를 끝까지 내려간 뒤 되돌아온다</td><td class="bfs-col">가까운 노드부터 한 층씩 넓게 탐색한다</td></tr>
+      <tr><td>장점</td><td class="dfs-col">저장 공간을 적게 사용한다 · 구현이 간단하다</td><td class="bfs-col">최단 경로(간선 수 기준)를 보장한다 · 목표가 얕은 곳에 있으면 빠르게 찾는다</td></tr>
+      <tr><td>단점</td><td class="dfs-col">목표가 늦게 나타나면 불필요한 경로까지 오래 탐색할 수 있다 · 순환 그래프에서 반복 방문 위험</td><td class="bfs-col">저장해야 할 노드가 많아 메모리 사용량이 크다 · 상태 공간이 크거나 깊으면 탐색 시간이 매우 오래 걸린다 (각 단계마다 방문할 노드 수가 급격히 늘어나기 때문)</td></tr>
+      <tr><td>이 실습에서</td><td class="dfs-col">그래프 3에서는 목표(J)를 <b>가장 마지막</b>에 찾았어요</td><td class="bfs-col">같은 그래프 3을 BFS로 하면 목표(J)를 <b>훨씬 빨리</b> 찾을 수 있어요</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <p style="margin:0;">📌 <b>핵심 정리</b><br>
+    맹목적 탐색은 목표에 대한 사전 지식 없이 정해진 규칙(스택 또는 큐)만으로 탐색 공간을 뒤지는 방법이에요. 같은 그래프라도 <b>DFS와 BFS는 방문 순서가 완전히 다르고</b>, 그래프의 구조에 따라 어떤 방법이 더 빨리 목표를 찾을지도 달라집니다. 이것이 다음에 배울 <b>정보이용 탐색(최상 우선 탐색, A*)</b>이 필요한 이유예요 — 관련 지식을 활용하면 더 똑똑하게 목표를 찾아갈 수 있거든요.</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ---------------- TAB NAV ---------------- */
+const TAB_NAMES = ["탐색이란?","맹목적 탐색","트리 알아보기","DFS 실습","BFS 실습","정리"];
+const navEl = document.getElementById('tabNav');
+TAB_NAMES.forEach((name,i)=>{
+  const btn = document.createElement('button');
+  btn.innerHTML = `<span class="num">${i+1}</span> ${name}`;
+  btn.onclick = ()=>showTab(i+1);
+  btn.id = 'navbtn-'+(i+1);
+  navEl.appendChild(btn);
+});
+function showTab(n){
+  for(let i=1;i<=6;i++){
+    document.getElementById('tab-'+i).classList.toggle('active', i===n);
+    document.getElementById('navbtn-'+i).classList.toggle('active', i===n);
+  }
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+showTab(1);
+
+/* ---------------- TAB1: classification info ---------------- */
+const INFO_TEXT = {
+  search: "<b>탐색(Search)</b>이란 초기 상태에서 목표 상태까지 가능한 경로를 찾아나가는 과정이에요. 인공지능이 문제를 풀 때 가장 기본이 되는 활동이죠.",
+  criterion: "탐색 방법은 <b>목표에 대한 정보나 경험을 활용하는지</b>에 따라 크게 두 갈래로 나뉘어요. 활용하지 않으면 맹목적 탐색, 활용하면 정보이용 탐색이에요.",
+  blind: "<b>맹목적 탐색</b>은 인공지능의 정해진 규칙에 따라 상태 공간 전체를 탐색하는 기법이에요. 목표가 어디 있는지 모른 채 정해진 순서(스택 또는 큐)로 무작정 찾아나갑니다. 대표적으로 <b>깊이 우선 탐색(DFS)</b>과 <b>너비 우선 탐색(BFS)</b>이 있어요.",
+  info: "<b>정보이용 탐색</b>은 관련된 경험이나 지식을 활용하여 초기 상태에서 목표 상태를 탐색하는 기법이에요. '어느 쪽이 목표에 더 가까울지'를 어림짐작(휴리스틱)해서 더 똑똑하게 탐색합니다. 대표적으로 <b>최상 우선 탐색</b>과 <b>A* 알고리즘</b>이 있어요."
+};
+function showInfo(key){
+  document.querySelectorAll('.box').forEach(b=>b.classList.remove('picked'));
+  document.querySelector(`.box[data-key="${key}"]`).classList.add('picked');
+  document.getElementById('infoPanel').innerHTML = INFO_TEXT[key];
+}
+
+/* ---------------- TAB2: pros/cons ---------------- */
+function togglePC(kind){
+  const list = document.getElementById(kind==='adv'?'advList':'disList');
+  const btn = document.getElementById(kind==='adv'?'advBtn':'disBtn');
+  const show = !list.classList.contains('show');
+  list.classList.toggle('show', show);
+  btn.classList.toggle('on', show);
+  btn.classList.toggle(kind==='adv'?'adv':'dis', show);
+}
+
+/* ---------------- TAB3: tree explain ---------------- */
+const TREE = {
+  nodes:{ R:{x:375,y:45}, A:{x:220,y:150}, B:{x:530,y:150}, C:{x:130,y:255}, D:{x:300,y:255}, E:{x:460,y:255}, F:{x:610,y:255} },
+  children:{ R:['A','B'], A:['C','D'], B:['E','F'] },
+  root:'R'
+};
+function computeDepths(tree){
+  const depth = {}; depth[tree.root]=0;
+  const queue=[tree.root];
+  while(queue.length){
+    const n = queue.shift();
+    (tree.children[n]||[]).forEach(c=>{ depth[c]=depth[n]+1; queue.push(c); });
+  }
+  return depth;
+}
+function parentOf(tree,id){
+  for(const p in tree.children){ if(tree.children[p].includes(id)) return p; }
+  return null;
+}
+const TREE_DEPTHS = computeDepths(TREE);
+function drawStaticTree(){
+  const svg = document.getElementById('treeSvg');
+  let html = '';
+  Object.entries(TREE.children).forEach(([p,kids])=>{
+    kids.forEach(c=>{
+      const a=TREE.nodes[p], b=TREE.nodes[c];
+      html += `<line class="edge" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+    });
+  });
+  Object.entries(TREE.nodes).forEach(([id,pos])=>{
+    const isRoot = id===TREE.root;
+    html += `<circle class="node-circle ${isRoot?'start-ring':''}" cx="${pos.x}" cy="${pos.y}" r="24" data-node="${id}" onclick="clickTreeNode('${id}')"/>`;
+    html += `<text class="node-label" x="${pos.x}" y="${pos.y+5}">${id}</text>`;
+    html += `<text class="badge" x="${pos.x}" y="${pos.y+42}">depth ${TREE_DEPTHS[id]}</text>`;
+  });
+  svg.innerHTML = html;
+}
+function clickTreeNode(id){
+  const p = parentOf(TREE,id);
+  const d = TREE_DEPTHS[id];
+  const kids = TREE.children[id] || [];
+  let msg = `<b>${id}</b> 노드 — 깊이(depth) = <b>${d}</b>`;
+  if(id===TREE.root){
+    msg += ` → 이 노드는 <b>루트</b>예요! 루트의 깊이는 항상 0이고, 부모 노드가 없어요.`;
+  } else {
+    msg += ` (루트 R에서 간선을 <b>${d}개</b> 거쳐 도착해요)<br>부모 노드: <b>${p}</b>`;
+  }
+  if(kids.length){
+    msg += `<br>자식 노드: <b>${kids.join(', ')}</b>`;
+  } else {
+    msg += `<br>자식 노드: <b>없음</b> (리프 노드예요)`;
+  }
+  document.getElementById('treeInfo').innerHTML = msg;
+}
+drawStaticTree();
+
+/* ---------------- GRAPHS for DFS / BFS ---------------- */
+const GRAPHS = {
+  g1: {
+    label:"그래프 1",
+    nodes:{ A:{x:375,y:40}, B:{x:220,y:140}, C:{x:530,y:140}, D:{x:130,y:250}, E:{x:300,y:250}, F:{x:450,y:250}, G:{x:610,y:250} },
+    children:{ A:['B','C'], B:['D','E'], C:['F','G'] },
+    start:'A', goal:'D'
+  },
+  g2: {
+    label:"그래프 2",
+    nodes:{ A:{x:375,y:40}, B:{x:190,y:140}, C:{x:375,y:140}, D:{x:570,y:140}, E:{x:110,y:250}, F:{x:260,y:250}, G:{x:570,y:250} },
+    children:{ A:['B','C','D'], B:['E','F'], D:['G'] },
+    start:'A', goal:'C'
+  },
+  g3: {
+    label:"그래프 3 (DFS의 단점을 보여줘요)",
+    nodes:{ A:{x:375,y:35}, B:{x:210,y:120}, C:{x:610,y:120}, D:{x:130,y:205}, E:{x:290,y:205},
+      F:{x:70,y:290}, G:{x:170,y:290}, H:{x:250,y:290}, I:{x:340,y:290}, J:{x:610,y:205} },
+    children:{ A:['B','C'], B:['D','E'], D:['F','G'], E:['H','I'], C:['J'] },
+    start:'A', goal:'J'
+  }
+};
+
+/* runtime state per mode+graph */
+const RUN = { dfs:{}, bfs:{} };
+const CUR_GRAPH = { dfs:'g1', bfs:'g1' };
+
+function newState(graph){
+  return { frontier:[graph.start], visited:[], visitedSet:new Set(), done:false, foundGoal:false };
+}
+function ensureState(mode){
+  const gid = CUR_GRAPH[mode];
+  if(!RUN[mode][gid]) RUN[mode][gid] = newState(GRAPHS[gid]);
+  return RUN[mode][gid];
+}
+function expectedNext(mode){
+  const st = ensureState(mode);
+  if(st.frontier.length===0) return null;
+  return mode==='dfs' ? st.frontier[st.frontier.length-1] : st.frontier[0];
+}
+function visit(mode, nodeId){
+  const graph = GRAPHS[CUR_GRAPH[mode]];
+  const st = ensureState(mode);
+  if(mode==='dfs') st.frontier.pop(); else st.frontier.shift();
+  st.visited.push(nodeId);
+  st.visitedSet.add(nodeId);
+  const kids = graph.children[nodeId] || [];
+  if(mode==='dfs'){ for(let i=kids.length-1;i>=0;i--) st.frontier.push(kids[i]); }
+  else{ kids.forEach(k=>st.frontier.push(k)); }
+  if(nodeId===graph.goal) st.foundGoal = true;
+  if(st.frontier.length===0) st.done = true;
+}
+
+/* build graph selector tabs */
+function buildGraphTabs(mode){
+  const wrap = document.getElementById(mode+'GraphTabs');
+  wrap.innerHTML='';
+  Object.entries(GRAPHS).forEach(([gid,g])=>{
+    const b = document.createElement('button');
+    b.className='gtab'+(CUR_GRAPH[mode]===gid?' active':'');
+    b.textContent = g.label.split(' (')[0];
+    b.onclick = ()=>{ CUR_GRAPH[mode]=gid; buildGraphTabs(mode); renderGraph(mode); };
+    wrap.appendChild(b);
+  });
+}
+buildGraphTabs('dfs');
+buildGraphTabs('bfs');
+
+function renderGraph(mode){
+  const gid = CUR_GRAPH[mode];
+  const graph = GRAPHS[gid];
+  const st = ensureState(mode);
+  const svg = document.getElementById(mode+'Svg');
+  let html='';
+  Object.entries(graph.children).forEach(([p,kids])=>{
+    kids.forEach(c=>{
+      const a=graph.nodes[p], b=graph.nodes[c];
+      html += `<line class="edge" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`;
+    });
+  });
+  Object.entries(graph.nodes).forEach(([id,pos])=>{
+    const isVisited = st.visitedSet.has(id);
+    const isGoal = id===graph.goal;
+    const isStart = id===graph.start;
+    let cls='node-circle';
+    if(isVisited) cls+=' visited';
+    if(isGoal) cls+=' goal-ring';
+    else if(isStart) cls+=' start-ring';
+    html += `<circle class="${cls}" cx="${pos.x}" cy="${pos.y}" r="24" data-node="${id}" onclick="handleClick('${mode}','${id}')"/>`;
+    html += `<text class="node-label${isVisited?' visited-label':''}" x="${pos.x}" y="${pos.y+5}">${id}</text>`;
+    if(isGoal) html += `<text class="badge" x="${pos.x}" y="${pos.y-32}" style="fill:var(--coral)">★ 목표</text>`;
+    else if(isStart) html += `<text class="badge" x="${pos.x}" y="${pos.y-32}">출발</text>`;
+  });
+  svg.innerHTML = html;
+  renderFrontier(mode);
+  renderExplored(mode);
+}
+
+function renderFrontier(mode){
+  const st = ensureState(mode);
+  if(mode==='dfs'){
+    const el = document.getElementById('dfsFrontier');
+    el.innerHTML = st.frontier.map((id,i)=>{
+      const isTop = i===st.frontier.length-1;
+      return `<span class="chip${isTop?' top':''}">${id}${isTop?' ← top':''}</span>`;
+    }).join('') || '<span style="color:var(--text-dim)">비어있음 (탐색 종료)</span>';
+  } else {
+    const el = document.getElementById('bfsFrontier');
+    el.innerHTML = st.frontier.map((id,i)=>{
+      const isFront = i===0;
+      return `<span class="chip${isFront?' front':''}">${id}${isFront?' ← front':''}</span>`;
+    }).join('') || '<span style="color:var(--text-dim)">비어있음 (탐색 종료)</span>';
+  }
+}
+function renderExplored(mode){
+  const st = ensureState(mode);
+  const el = document.getElementById(mode+'Explored');
+  el.innerHTML = st.visited.map(id=>`<span class="chip">${id}</span>`).join('') || '<span style="color:var(--text-dim)">아직 없음</span>';
+}
+
+function setFeedback(mode, type, msg){
+  const el = document.getElementById(mode+'Feedback');
+  el.className = 'feedback '+type;
+  el.innerHTML = msg;
+}
+
+function handleClick(mode, nodeId){
+  const st = ensureState(mode);
+  if(st.done) return;
+  const exp = expectedNext(mode);
+  if(nodeId===exp){
+    const graph = GRAPHS[CUR_GRAPH[mode]];
+    const prevVisited = st.visited[st.visited.length-1]; // before this click
+    const isBacktrack = mode==='dfs' && prevVisited!==undefined && parentOf(graph, nodeId)!==prevVisited;
+    visit(mode, nodeId);
+    renderGraph(mode);
+    if(nodeId===graph.goal){
+      const pos = st.visited.length;
+      const total = Object.keys(graph.nodes).length;
+      let extra='';
+      if(CUR_GRAPH[mode]==='g3' && mode==='dfs'){
+        extra = ' 모든 왼쪽 경로를 다 확인하고 나서야 목표를 찾았죠? 이게 바로 맹목적 탐색의 단점이에요!';
+      }
+      setFeedback(mode,'goal', `🎯 목표(${nodeId})를 찾았어요! 총 ${total}개 노드 중 ${pos}번째로 방문했어요.${extra}`);
+    } else if(isBacktrack){
+      setFeedback(mode,'right', `🔙 백트래킹! "${prevVisited}" 쪽에는 더 갈 곳이 없어서 스택을 거슬러 올라가 "${nodeId}" 가지로 방향을 바꿨어요.`);
+    } else {
+      setFeedback(mode,'right', `✅ 정답! "${nodeId}" 를 방문했어요.`);
+    }
+  } else {
+    const svg = document.getElementById(mode+'Svg');
+    const circ = svg.querySelector(`circle[data-node="${nodeId}"]`);
+    if(circ){ circ.classList.remove('shake'); void circ.offsetWidth; circ.classList.add('shake'); }
+    const hintWord = mode==='dfs' ? '스택 맨 위' : '큐 맨 앞';
+    setFeedback(mode,'wrong', `❌ 아직 순서가 아니에요. 아래 ${hintWord}를 확인해보세요!`);
+  }
+}
+
+function resetGraph(mode){
+  const gid = CUR_GRAPH[mode];
+  RUN[mode][gid] = newState(GRAPHS[gid]);
+  setFeedback(mode,'', '');
+  document.getElementById(mode+'Feedback').className='feedback';
+  renderGraph(mode);
+}
+function hintGraph(mode){
+  const exp = expectedNext(mode);
+  if(!exp){ setFeedback(mode,'right','탐색이 이미 끝났어요. "다시 시작"을 눌러보세요.'); return; }
+  const svg = document.getElementById(mode+'Svg');
+  const circ = svg.querySelector(`circle[data-node="${exp}"]`);
+  if(circ){
+    const orig = circ.getAttribute('stroke');
+    circ.style.filter = 'drop-shadow(0 0 8px var(--gold))';
+    setTimeout(()=>{ circ.style.filter=''; }, 900);
+  }
+  setFeedback(mode,'right', `💡 반짝이는 노드를 클릭해보세요!`);
+}
+
+renderGraph('dfs');
+renderGraph('bfs');
+
+/* ---------------- Physical demos: plate stack (DFS) & queue line (BFS) ---------------- */
+let plateStack = [];
+function plateAdd(letter){
+  plateStack.push(letter);
+  document.getElementById('plateMsg').textContent = `"${letter}" 접시를 통 맨 위에 올렸어요.`;
+  renderPlates();
+}
+function plateRemove(){
+  if(plateStack.length===0){
+    document.getElementById('plateMsg').textContent = '통이 비어있어요! 먼저 접시를 담아보세요.';
+    return;
+  }
+  const removed = plateStack.pop();
+  document.getElementById('plateMsg').textContent = `"${removed}" 접시를 꺼냈어요! (가장 마지막에 넣었던 접시가 먼저 나와요 → LIFO)`;
+  renderPlates();
+}
+function plateReset(){
+  plateStack = [];
+  document.getElementById('plateMsg').textContent = '통을 비웠어요. 다시 담아보세요!';
+  renderPlates();
+}
+function renderPlates(){
+  const el = document.getElementById('plateStackEl');
+  el.innerHTML = plateStack.map(l=>`<div class="plate p${l}">${l}</div>`).join('');
+}
+renderPlates();
+
+let queueLine = [];
+function queueAdd(letter){
+  queueLine.push(letter);
+  document.getElementById('queueMsg').textContent = `"${letter}"님이 줄 맨 뒤에 섰어요.`;
+  renderQueueLine();
+}
+function queueRemove(){
+  if(queueLine.length===0){
+    document.getElementById('queueMsg').textContent = '줄이 비어있어요! 먼저 줄을 세워보세요.';
+    return;
+  }
+  const removed = queueLine.shift();
+  document.getElementById('queueMsg').textContent = `"${removed}"님이 나갔어요! (가장 먼저 줄 섰던 사람이 먼저 나가요 → FIFO)`;
+  renderQueueLine();
+}
+function queueReset(){
+  queueLine = [];
+  document.getElementById('queueMsg').textContent = '줄을 정리했어요. 다시 세워보세요!';
+  renderQueueLine();
+}
+function renderQueueLine(){
+  const el = document.getElementById('queueLineEl');
+  el.innerHTML = queueLine.map(l=>`<div class="person p${l}"><span class="icon">🧍</span><span class="tag">${l}</span></div>`).join('')
+    || '<span style="color:var(--text-dim); font-size:0.85rem;">줄이 비어있어요</span>';
+}
+renderQueueLine();
+
+</script>
+</body>
+</html>
